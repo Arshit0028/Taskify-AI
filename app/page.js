@@ -1,32 +1,83 @@
 "use client";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CopilotPopup } from "@copilotkit/react-ui";
 import { useCopilotAction } from "@copilotkit/react-core";
 import { Sun, Moon, Trash2 } from "lucide-react";
 
 export default function Home() {
+  // state
   const [todos, setTodos] = useState([]);
   const [newTodo, setNewTodo] = useState("");
   const [dark, setDark] = useState(false);
 
-  // persist theme (simple)
+  // ref so Copilot actions always see latest todos
+  const todosRef = useRef(todos);
+  useEffect(() => {
+    todosRef.current = todos;
+  }, [todos]);
+
+  // ---------- LocalStorage: load on mount ----------
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem("todos");
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        // ensure array
+        if (Array.isArray(parsed)) {
+          setTodos(parsed);
+        }
+      }
+    } catch (e) {
+      console.error("Failed to load todos from localStorage:", e);
+    }
+
+    // load theme
+    try {
+      const storedTheme = localStorage.getItem("theme");
+      if (storedTheme === "dark") setDark(true);
+    } catch (e) {
+      // ignore
+    }
+  }, []);
+
+  // ---------- LocalStorage: save whenever todos change ----------
+  useEffect(() => {
+    try {
+      localStorage.setItem("todos", JSON.stringify(todos));
+    } catch (e) {
+      console.error("Failed to save todos to localStorage:", e);
+    }
+  }, [todos]);
+
+  // save theme whenever it changes
+  useEffect(() => {
+    try {
+      localStorage.setItem("theme", dark ? "dark" : "light");
+    } catch (e) {
+      // ignore
+    }
+  }, [dark]);
+
+  // persist theme on document
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
 
+  // ---------- CRUD helpers ----------
   const addTodo = (todoText) => {
-    if (todoText && todoText.trim() !== "") {
-      setTodos((prev) => [{ id: Date.now(), text: todoText.trim() }, ...prev]);
-      setNewTodo("");
-    }
+    if (!todoText || todoText.trim() === "") return;
+    const item = { id: Date.now(), text: todoText.trim() };
+    setTodos((prev) => [item, ...prev]);
+    setNewTodo("");
   };
 
   const deleteTodo = (id) => {
     setTodos((prev) => prev.filter((t) => t.id !== id));
   };
 
-  // Copilot actions
+  // ---------- Copilot actions ----------
+  // Add item via Copilot
   useCopilotAction({
     name: "addTodoItem",
     description: "Add a new todo item to the list",
@@ -38,9 +89,15 @@ export default function Home() {
         required: true,
       },
     ],
-    handler: async ({ todoText }) => addTodo(todoText),
+    handler: async ({ todoText }) => {
+      // use the same addTodo helper so behavior is consistent
+      addTodo(todoText);
+      return { success: true };
+    },
   });
 
+  // Delete by index via Copilot (keeps compatibility with your original)
+  // This uses todosRef to access the latest todos array at call time.
   useCopilotAction({
     name: "deleteTodoItem",
     description: "Delete a todo item from the list",
@@ -48,14 +105,18 @@ export default function Home() {
       {
         name: "todoIndex",
         type: "number",
-        description: "Index of todo to delete",
+        description: "Index of todo to delete (0 = most recent)",
         required: true,
       },
     ],
     handler: async ({ todoIndex }) => {
-      // guard
-      const item = todos[todoIndex];
-      if (item) deleteTodo(item.id);
+      const current = todosRef.current || [];
+      const item = current[todoIndex];
+      if (item) {
+        deleteTodo(item.id);
+        return { success: true };
+      }
+      return { success: false, message: "Index out of range" };
     },
   });
 
@@ -71,9 +132,10 @@ export default function Home() {
           >
             <header className="flex items-center justify-between gap-4 mb-4">
               <div>
-                <h1 className="text-2xl font-extrabold text-gray-900 dark:text-white">
-                  iTodo
+                <h1 className="text-xl font-medium text-gray-900 dark:text-gray-200">
+                  Smarter tasks. Better productivity.
                 </h1>
+
                 <p className="text-sm text-gray-500 dark:text-gray-400">
                   Minimal, fast and delightful todos
                 </p>
@@ -146,7 +208,7 @@ export default function Home() {
                             {todo.text}
                           </div>
                           <div className="text-xs text-gray-400 mt-1">
-                            Added {new Date(todo.id).toLocaleString()}
+                            Added {new Date(Number(todo.id)).toLocaleString()}
                           </div>
                         </div>
 
