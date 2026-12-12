@@ -25,7 +25,7 @@ export default function Home() {
         const parsed = JSON.parse(stored);
         // ensure array
         if (Array.isArray(parsed)) {
-          setTodos(parsed);
+          queueMicrotask(() => setTodos(parsed));
         }
       }
     } catch (e) {
@@ -35,7 +35,9 @@ export default function Home() {
     // load theme
     try {
       const storedTheme = localStorage.getItem("theme");
-      if (storedTheme === "dark") setDark(true);
+      if (storedTheme === "dark") {
+        queueMicrotask(() => setDark(true));
+      }
     } catch (e) {
       // ignore
     }

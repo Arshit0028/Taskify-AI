@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Taskify AI
 
-## Getting Started
+A simple task manager built with Next.js and React. There's also an optional AI chat assistant for managing tasks.
 
-First, run the development server:
+Live: https://aitaskify.netlify.app
+
+## Features
+
+- Add, edit, delete tasks
+- Mark tasks complete / active
+- Filter: All, Active, Completed
+- Due dates (overdue tasks are highlighted)
+- Priority: low, medium, high
+- Tags, click a tag to filter by it
+- Sort by newest, oldest, due date or priority
+- Mark all complete / clear completed
+- Dark mode
+- Tasks are saved in localStorage
+- AI assistant (CopilotKit + OpenAI) to add, complete and delete tasks from chat
+
+## Tech
+
+- Next.js (App Router), React 19
+- Context API + useReducer for state
+- CSS Modules
+- framer-motion, lucide-react
+- CopilotKit
+
+## Run locally
 
 ```bash
+npm install
+cp .env.example .env.local
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Add your `OPENAI_API_KEY` in `.env.local` if you want the AI assistant. To turn it off, set `NEXT_PUBLIC_ENABLE_AI=false`.
 
-You can start editing the page by modifying `app/page.js`. The page auto-updates as you edit the file.
+## Folder structure
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```
+app/          pages, layout, global styles, api route
+components/   UI components (each with its own .module.css)
+context/      tasks + theme context, reducer
+lib/          helpers (task utils, localStorage)
+```
